@@ -87,6 +87,13 @@
               <option value="detail">Text / slides</option>
             </select>
           </label>
+          <label>On the TV
+            <select id="fit">
+              <option value="cover" selected>Fill screen (crop edges)</option>
+              <option value="contain">Show everything (bars)</option>
+              <option value="fill">Stretch to fill</option>
+            </select>
+          </label>
           <button id="go">Start casting</button>
         </div>
         <div id="err"></div>
@@ -187,6 +194,7 @@ async function connect(rid) {
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   send(rid, { sdp: pc.localDescription });
+  send(rid, { fit: $('fit').value });
 }
 
 async function onSignal(rid, data) {
@@ -255,6 +263,12 @@ for (const sel of ['res', 'fps', 'rate', 'hint']) {
     for (const { pc } of peers.values()) await tune(pc);
   };
 }
+
+$('fit').onchange = () => {
+  try { localStorage.setItem('fit', $('fit').value); } catch {}
+  send('*', { fit: $('fit').value });
+};
+try { $('fit').value = localStorage.getItem('fit') || 'cover'; } catch {}
 
 const es = new EventSource('/events?role=sender&id=' + id);
 es.onmessage = (e) => {

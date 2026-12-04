@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #e8e6e1; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
   #wait { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; gap: 1.2vh; background: #0b0c0e; }
   #wait h1 { font-size: 5vh; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
@@ -93,7 +93,18 @@ async function onOffer(from, sdp) {
   send(from, { sdp: pc.localDescription });
 }
 
+// Picture mode chosen on the laptop: cover = fill the screen (crop edges),
+// contain = show everything (black bars), fill = stretch.
+const FITS = ['cover', 'contain', 'fill'];
+function setFit(fit) {
+  if (!FITS.includes(fit)) return;
+  video.style.objectFit = fit;
+  try { localStorage.setItem('fit', fit); } catch {}
+}
+try { setFit(localStorage.getItem('fit') || 'cover'); } catch { setFit('cover'); }
+
 function onSignal(from, data) {
+  if (data.fit) return void setFit(data.fit);
   if (data.sdp && data.sdp.type === 'offer') return void onOffer(from, data.sdp).catch(console.error);
   if (data.candidate) {
     if (pc && pc.remoteDescription && from === senderId) pc.addIceCandidate(data.candidate).catch(() => {});

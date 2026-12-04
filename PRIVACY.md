@@ -12,9 +12,9 @@ servers. The developer receives no data of any kind.
 
 ## What stays on your device
 
-The Chrome extension stores four settings in Chrome's local extension storage
-on your computer: the address you cast to, and your chosen resolution, frame
-rate and bitrate. They are never transmitted to the developer or any third
+The Chrome extension stores five settings in Chrome's local extension storage
+on your computer: the address you cast to, your chosen resolution, frame rate
+and bitrate, and how the picture fills the TV. They are never transmitted to the developer or any third
 party, and they are deleted when you remove the extension.
 
 ## Where the picture and sound go

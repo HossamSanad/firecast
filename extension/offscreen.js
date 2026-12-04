@@ -11,7 +11,7 @@ const peers = new Map(); // receiver id -> { pc, pending }
 
 let stream = null;
 let base = '';
-let settings = { res: 1080, fps: 30, rate: 12e6 };
+let settings = { res: 1080, fps: 30, rate: 12e6, fit: 'cover' };
 let es = null;
 let title = '';
 let linkUp = false;
@@ -90,6 +90,7 @@ async function connect(rid) {
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   send(rid, { sdp: pc.localDescription });
+  send(rid, { fit: settings.fit });
 }
 
 async function onSignal(rid, data) {
@@ -206,6 +207,7 @@ async function stop(restarting) {
 async function retune(next) {
   settings = next;
   if (!stream) return status();
+  send('*', { fit: settings.fit });
   await stream.getVideoTracks()[0].applyConstraints(videoLimits()).catch(() => {});
   for (const { pc } of peers.values()) await tune(pc);
   return status();

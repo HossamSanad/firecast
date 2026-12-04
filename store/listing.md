@@ -32,6 +32,7 @@ FEATURES
 • One click to cast the current tab, tab sound included
 • Keeps casting while you work in other tabs
 • Choose resolution (720p to native), frame rate (30 or 60) and bitrate, and change them while casting
+• Fill the whole TV screen, show everything with bars, or stretch
 • Cast to several screens at once
 • Uses no memory or CPU when you are not casting
 • Open source (MIT)
@@ -70,7 +71,7 @@ Cast the current browser tab's video and audio to a screen on the user's local n
 - tabCapture: Captures the video and audio of the tab the user chose to cast, after the user clicks "Cast this tab". This is the extension's core function.
 - activeTab: Identifies the tab that is active when the user clicks the extension, so that tab (and its title, shown in the popup) is the one that is cast.
 - offscreen: The capture stream and the WebRTC connections live in an offscreen document so the cast continues after the popup closes. The document is created when a cast starts and closed when it stops.
-- storage: Saves four user settings locally: the address to cast to, resolution, frame rate and bitrate.
+- storage: Saves five user settings locally: the address to cast to, resolution, frame rate, bitrate and picture fill mode.
 
 **Remote code**
 No, I am not using remote code. All JavaScript is included in the package.

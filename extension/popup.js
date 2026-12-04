@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const DEFAULTS = { address: 'localhost:7878', res: '1080', fps: '30', rate: '12' };
-const FIELDS = ['address', 'res', 'fps', 'rate'];
+const DEFAULTS = { address: 'localhost:7878', res: '1080', fps: '30', rate: '12', fit: 'cover' };
+const FIELDS = ['address', 'res', 'fps', 'rate', 'fit'];
 
 let casting = false;
 let busy = false;
@@ -12,7 +12,7 @@ function normalize(raw) {
 }
 
 function settings() {
-  return { res: +$('res').value, fps: +$('fps').value, rate: +$('rate').value * 1e6 };
+  return { res: +$('res').value, fps: +$('fps').value, rate: +$('rate').value * 1e6, fit: $('fit').value };
 }
 
 // Resolves to undefined when nobody is listening (no cast running).
