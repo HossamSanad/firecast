@@ -35,6 +35,7 @@ FEATURES
 • Fill the whole TV screen, show everything with bars, or stretch
 • Cast to several screens at once
 • Uses no memory or CPU when you are not casting
+• Works with Chrome on Windows, macOS and Linux
 • Open source (MIT)
 
 GOOD TO KNOW

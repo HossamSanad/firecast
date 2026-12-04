@@ -10,7 +10,8 @@ const net = require('net');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFile, execFileSync } = require('child_process');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
 
 const args = process.argv.slice(2);
 const NO_OPEN = args.includes('--no-open');
@@ -30,16 +31,21 @@ const clients = new Map();
 const cleanIp = (ip) => (ip || '').replace(/^::ffff:/, '');
 const isLoopback = (ip) => ip === '127.0.0.1' || ip === '::1';
 
+// The address other devices on the Wi-Fi can reach this machine at. Virtual
+// adapters (VPNs, Docker, WSL, VirtualBox...) are skipped where recognisable.
 function lanIp() {
-  const nets = os.networkInterfaces();
+  const virtual = /^(lo|docker|br-|veth|virbr|vmnet|vboxnet|utun|tun|tap|tailscale|zt|wg|awdl|llw|bridge)|virtual|vethernet|vmware|hyper-v|wsl|loopback|bluetooth/i;
+  const isPrivate = (ip) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
   const all = [];
-  for (const [name, addrs] of Object.entries(nets)) {
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
     for (const a of addrs || []) {
-      if (a.family === 'IPv4' && !a.internal) all.push({ name, address: a.address });
+      if (a.family !== 'IPv4' || a.internal || a.address.startsWith('169.254.')) continue;
+      const score = (virtual.test(name) ? 0 : 2) + (isPrivate(a.address) ? 1 : 0);
+      all.push({ address: a.address, score });
     }
   }
-  const preferred = all.find((a) => a.name === 'en0') || all[0];
-  return preferred ? preferred.address : '127.0.0.1';
+  all.sort((a, b) => b.score - a.score);
+  return all.length ? all[0].address : '127.0.0.1';
 }
 
 function push(id, msg) {
@@ -169,6 +175,63 @@ const app = (req, res) => {
 
 // Fire TV's Silk browser often insists on https://, so the same port answers
 // both plain HTTP and HTTPS (with a self-signed certificate made on first run).
+// Minimal self-signed X.509 certificate (ECDSA P-256) for this machine's
+// address, built by hand so no external tool such as openssl is required.
+function selfSignedCert(ip) {
+  const der = (tag, ...parts) => {
+    const body = Buffer.concat(parts);
+    const len = [];
+    if (body.length < 128) len.push(body.length);
+    else {
+      let n = body.length;
+      while (n) { len.unshift(n & 255); n >>= 8; }
+      len.unshift(0x80 | len.length);
+    }
+    return Buffer.concat([Buffer.from([tag, ...len]), body]);
+  };
+  const seq = (...p) => der(0x30, ...p);
+  const oid = (str) => {
+    const a = str.split('.').map(Number);
+    const out = [a[0] * 40 + a[1]];
+    for (const v of a.slice(2)) {
+      const part = [v & 127];
+      for (let n = v >>> 7; n; n >>>= 7) part.unshift((n & 127) | 128);
+      out.push(...part);
+    }
+    return der(0x06, Buffer.from(out));
+  };
+  const time = (d) => der(0x17, Buffer.from(d.toISOString().replace(/[-:T]/g, '').slice(2, 14) + 'Z'));
+
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const serial = crypto.randomBytes(8);
+  serial[0] = (serial[0] & 0x7f) | 0x40; // positive, minimal encoding
+  const sigAlg = seq(oid('1.2.840.10045.4.3.2')); // ecdsa-with-SHA256
+  const name = seq(der(0x31, seq(oid('2.5.4.3'), der(0x0c, Buffer.from('FireCast')))));
+  const now = Date.now();
+  const san = seq(
+    der(0x87, Buffer.from(ip.split('.').map(Number))),
+    der(0x82, Buffer.from('localhost')),
+    der(0x87, Buffer.from([127, 0, 0, 1])),
+  );
+  const tbs = seq(
+    der(0xa0, der(0x02, Buffer.from([2]))), // version 3
+    der(0x02, serial),
+    sigAlg,
+    name,
+    seq(time(new Date(now - 864e5)), time(new Date(now + 800 * 864e5))),
+    name,
+    publicKey.export({ type: 'spki', format: 'der' }),
+    der(0xa3, seq(seq(oid('2.5.29.17'), der(0x04, san)))),
+  );
+  const signature = crypto.sign('sha256', tbs, privateKey);
+  const cert = seq(tbs, sigAlg, der(0x03, Buffer.from([0]), signature));
+  const pem = cert.toString('base64').match(/.{1,64}/g).join('\n');
+  return {
+    key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    cert: `-----BEGIN CERTIFICATE-----\n${pem}\n-----END CERTIFICATE-----\n`,
+  };
+}
+
 function loadCert() {
   const dir = path.join(__dirname, '.cert');
   const key = path.join(dir, 'key.pem');
@@ -178,9 +241,9 @@ function loadCert() {
   try {
     if (!fs.existsSync(cert) || fs.readFileSync(ipFile, 'utf8') !== ip) {
       fs.mkdirSync(dir, { recursive: true });
-      execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '800',
-        '-keyout', key, '-out', cert, '-subj', '/CN=FireCast',
-        '-addext', `subjectAltName=IP:${ip},DNS:localhost`], { stdio: 'ignore' });
+      const made = selfSignedCert(ip);
+      fs.writeFileSync(key, made.key, { mode: 0o600 });
+      fs.writeFileSync(cert, made.cert);
       fs.writeFileSync(ipFile, ip);
     }
     return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
@@ -205,6 +268,24 @@ const server = net.createServer((sock) => {
   });
 });
 
+// Opens the control page in Chrome where it can be found, otherwise in the
+// default browser. Failing to open anything is fine: the address is printed.
+function openInBrowser(url) {
+  const tries = process.platform === 'darwin'
+    ? [['open', ['-a', 'Google Chrome', url]], ['open', [url]]]
+    : process.platform === 'win32'
+      ? [['cmd', ['/c', 'start', '', 'chrome', url]], ['cmd', ['/c', 'start', '', url]]]
+      : [['google-chrome', [url]], ['google-chrome-stable', [url]], ['chromium', [url]],
+        ['chromium-browser', [url]], ['xdg-open', [url]]];
+  const attempt = (i) => {
+    if (i >= tries.length) return;
+    const child = execFile(tries[i][0], tries[i][1], { windowsHide: true }, (err) => { if (err) attempt(i + 1); });
+    child.on('error', () => {});
+    if (child.unref) child.unref();
+  };
+  attempt(0);
+}
+
 function listen(i) {
   if (i >= PORTS.length) {
     console.error('Could not bind any port. Try: PORT=9000 node server.js');
@@ -225,11 +306,7 @@ function listen(i) {
     console.log(`  On this laptop (Chrome), open:            ${castUrl}\n`);
     if (httpsServer) console.log('  (https:// works too - choose Advanced > Proceed on the warning.)\n');
     console.log('  Press Ctrl+C to stop.\n');
-    if (!NO_OPEN && process.platform === 'darwin') {
-      execFile('open', ['-a', 'Google Chrome', castUrl], (err) => {
-        if (err) execFile('open', [castUrl], () => {});
-      });
-    }
+    if (!NO_OPEN) openInBrowser(castUrl);
   });
 }
 

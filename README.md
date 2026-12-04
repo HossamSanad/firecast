@@ -40,7 +40,19 @@ cd firecast
 node server.js
 ```
 
-On macOS you can double-click `start.command` instead.
+Or use the start script for your system:
+
+| System | Start with |
+|---|---|
+| Windows | double-click `start.bat` |
+| macOS | double-click `start.command` |
+| Linux | `./start.sh` |
+
+Works with Chrome on Windows, macOS and Linux. The first time, your system may
+ask whether Node.js may accept incoming connections (Windows Defender Firewall,
+macOS firewall): allow it on private networks, otherwise the TV cannot connect.
+On Linux with a firewall enabled, open the port, for example
+`sudo ufw allow 7878/tcp`.
 
 The terminal prints two addresses:
 
@@ -83,7 +95,7 @@ exists only during a cast and is closed when you stop.
   There is no PIN, so use it on networks you trust.
 - **Why https on the TV?** Some TV browsers refuse plain http addresses. The
   same port answers both; the certificate is generated on your machine at
-  first start and never leaves it.
+  first start (no extra tools needed) and never leaves it.
 - **Port** defaults to 80, falling back to 7878. Override with
   `PORT=9000 node server.js`.
 
@@ -96,6 +108,7 @@ exists only during a cast and is closed when you stop.
 | `receiver.html` | TV page (`/`) |
 | `extension/` | Chrome extension (Manifest V3) |
 | `store/` | Chrome Web Store listing text and images |
+| `start.bat`, `start.command`, `start.sh` | Start scripts for Windows, macOS, Linux |
 | `package.sh` | Builds the extension zip for the store |
 
 ## Privacy

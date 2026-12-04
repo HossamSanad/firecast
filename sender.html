@@ -222,7 +222,7 @@ async function start() {
   } catch (e) {
     if (e.name !== 'NotAllowedError') $('err').textContent = 'Could not capture the screen: ' + e.message;
     else if (/system/i.test(e.message)) $('err').textContent =
-      'macOS blocked screen capture. Allow your browser under System Settings → Privacy & Security → Screen & System Audio Recording, then restart the browser.';
+      'The system blocked screen capture. On macOS, allow your browser under System Settings → Privacy & Security → Screen & System Audio Recording, then restart the browser.';
     return;
   }
   const vt = stream.getVideoTracks()[0];
