@@ -22,13 +22,13 @@
 </style>
 </head>
 <body>
-<video id="video" autoplay playsinline muted></video>
+<video id="video" playsinline></video>
 <div id="wait">
   <div id="dot"></div>
   <h1>Ready to cast</h1>
   <p id="status">Waiting for the laptop to start sharing…</p>
 </div>
-<div id="hint">Press OK / Select for sound and fullscreen</div>
+<div id="hint">Press OK / Select to turn on sound</div>
 
 <script>
 const id = 'tv-' + Math.random().toString(36).slice(2, 10);
@@ -58,6 +58,28 @@ function showWaiting(text) {
   hint.style.display = 'none';
 }
 
+// Start with sound straight away. Browsers that insist on a button press
+// before playing sound reject this; only then fall back to silent playback
+// and ask for one press.
+function playWithSound() {
+  video.muted = false;
+  video.play().then(() => {
+    hint.style.display = 'none';
+  }).catch(() => {
+    if (!video.srcObject) return;
+    video.muted = true;
+    video.play().catch(() => {});
+    if (!userActed) hint.style.display = 'block';
+  });
+  goFullscreen();
+}
+
+function goFullscreen() {
+  const el = document.documentElement;
+  const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (fs && !document.fullscreenElement) { try { Promise.resolve(fs.call(el)).catch(() => {}); } catch {} }
+}
+
 function teardown() {
   if (pc) { pc.onconnectionstatechange = null; pc.ontrack = null; pc.close(); pc = null; }
   pending = [];
@@ -72,10 +94,12 @@ async function onOffer(from, sdp) {
 
   pc.onicecandidate = (e) => { if (e.candidate) send(from, { candidate: e.candidate }); };
   pc.ontrack = (e) => {
-    video.srcObject = e.streams[0] || new MediaStream([e.track]);
-    video.play().catch(() => {});
+    const media = e.streams[0] || new MediaStream([e.track]);
     wait.classList.add('hidden');
-    if (!userActed) hint.style.display = 'block';
+    if (video.srcObject !== media) {
+      video.srcObject = media;
+      playWithSound();
+    }
   };
   pc.onconnectionstatechange = () => {
     if (mine !== pc) return;
@@ -130,13 +154,12 @@ function act() {
   userActed = true;
   hint.style.display = 'none';
   video.muted = false;
-  video.play().catch(() => {});
-  const el = document.documentElement;
-  const fs = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (fs && !document.fullscreenElement) { try { Promise.resolve(fs.call(el)).catch(() => {}); } catch {} }
+  if (video.srcObject) video.play().catch(() => {});
+  goFullscreen();
 }
+// Any press counts, including one made before the cast starts.
 document.addEventListener('click', act);
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') act(); });
+document.addEventListener('keydown', act);
 </script>
 </body>
 </html>

@@ -49,7 +49,9 @@ The terminal prints two addresses:
    warning once (Advanced → Proceed). You should see "Ready to cast".
 2. **On the laptop**, Chrome opens `http://localhost:7878/cast`. Click
    **Start casting** and pick a screen, window or tab.
-3. **On the TV**, press OK / Select once to turn on sound and go fullscreen.
+3. The picture and sound start on the TV by themselves. If the TV's browser
+   blocks sound until a button is pressed, the page says so: press OK / Select
+   once.
 
 Resolution, frame rate and bitrate can be changed while casting.
 
