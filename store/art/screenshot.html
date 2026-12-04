@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; background: #0b0c0e; color: #ecebe7;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 1fr 380px; gap: 56px; height: 100%; padding: 72px 80px; align-items: center; }
+  h1 { font-size: 60px; line-height: 1.05; margin: 0 0 20px; letter-spacing: -0.03em; }
+  h1 span { color: #ff9a3c; }
+  p { font-size: 24px; line-height: 1.4; color: #a09d96; margin: 0 0 36px; max-width: 560px; }
+  .tv { border: 10px solid #23262d; border-radius: 18px; background: linear-gradient(135deg, #1d3a5f, #5b2a6e 55%, #c2572f);
+    aspect-ratio: 16 / 9; width: 560px; position: relative; }
+  .tv::after { content: ""; position: absolute; left: 50%; bottom: -34px; width: 170px; height: 12px; margin-left: -85px;
+    background: #23262d; border-radius: 6px; }
+  .tv b { position: absolute; left: 22px; bottom: 18px; font-size: 17px; font-weight: 600; color: #fff; opacity: 0.9; }
+  .play { position: absolute; inset: 0; margin: auto; width: 0; height: 0; border-left: 46px solid rgba(255,255,255,0.9);
+    border-top: 30px solid transparent; border-bottom: 30px solid transparent; }
+  .pop { border-radius: 14px; overflow: hidden; border: 1px solid #2a2d35; box-shadow: 0 30px 80px rgba(0,0,0,0.6); background: #0e0f12;
+    padding: 18px; font-size: 14px; }
+  .pop h2 { font-size: 19px; margin: 0 0 12px; } .pop h2 span { color: #ff9a3c; }
+  .lab { font-size: 11px; color: #8f8c85; text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 5px; }
+  .fld { background: #17191e; border: 1px solid #2a2d35; border-radius: 7px; padding: 8px 10px; }
+  .mono { font-family: ui-monospace, Menlo, monospace; }
+  .g { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btn { margin-top: 16px; background: #2a2d35; border-radius: 7px; padding: 11px; text-align: center; font-weight: 600; }
+  .st { margin-top: 14px; color: #8f8c85; line-height: 1.5; } .st b { color: #ecebe7; } .ok { color: #4cc38a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Cast any tab to your TV. <span>No limits.</span></h1>
+    <p>Picture and sound go straight over your own Wi-Fi. No account, no timer, no watermark.</p>
+    <div class="tv"><div class="play"></div><b>Playing on the TV browser</b></div>
+  </div>
+  <div class="pop">
+    <h2>Fire<span>Cast</span></h2>
+    <div class="lab">Cast to address</div>
+    <div class="fld mono">localhost:7878</div>
+    <div class="g">
+      <div><div class="lab">Resolution</div><div class="fld">1080p</div></div>
+      <div><div class="lab">Frames</div><div class="fld">30 fps</div></div>
+      <div><div class="lab">Bitrate</div><div class="fld">12 Mbps</div></div>
+    </div>
+    <div class="btn">Stop casting</div>
+    <div class="st">Casting <b>Holiday slideshow</b><div class="ok">Screen connected</div>
+      <div class="mono" style="font-size:12px">1920×1080 · 30 fps · 9.8 Mbps</div></div>
+  </div>
+</div>
+</body>
+</html>

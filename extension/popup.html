@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FireCast</title>
+<style>
+  :root { --bg: #0e0f12; --panel: #17191e; --line: #2a2d35; --text: #ecebe7; --dim: #8f8c85;
+    --accent: #ff9a3c; --ok: #4cc38a; --bad: #ff7b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 320px; padding: 16px; background: var(--bg); color: var(--text);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 17px; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h1 span { color: var(--accent); }
+  label { display: block; font-size: 11px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: 0.06em; margin: 10px 0 4px; }
+  input, select { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 7px; padding: 7px 9px; font: inherit; }
+  input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  button { width: 100%; margin-top: 14px; font: inherit; font-weight: 600; border: 0; border-radius: 7px;
+    padding: 10px; cursor: pointer; background: var(--accent); color: #1a1000; }
+  button.stop { background: var(--line); color: var(--text); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #state { margin-top: 12px; min-height: 38px; color: var(--dim); overflow-wrap: anywhere; }
+  #state b { color: var(--text); font-weight: 600; }
+  #state .ok { color: var(--ok); }
+  #state .bad { color: var(--bad); }
+  #state .mono { font: 11px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+  <h1>Fire<span>Cast</span></h1>
+
+  <label for="address">Cast to address</label>
+  <input id="address" spellcheck="false" autocomplete="off" placeholder="localhost:7878">
+
+  <div class="grid">
+    <div><label for="res">Resolution</label>
+      <select id="res">
+        <option value="1080">1080p</option>
+        <option value="720">720p</option>
+        <option value="1440">1440p</option>
+        <option value="0">Native</option>
+      </select></div>
+    <div><label for="fps">Frames</label>
+      <select id="fps">
+        <option value="30">30 fps</option>
+        <option value="60">60 fps</option>
+      </select></div>
+    <div><label for="rate">Bitrate</label>
+      <select id="rate">
+        <option value="4">4 Mbps</option>
+        <option value="8">8 Mbps</option>
+        <option value="12">12 Mbps</option>
+        <option value="20">20 Mbps</option>
+        <option value="35">35 Mbps</option>
+      </select></div>
+  </div>
+
+  <button id="go">Cast this tab</button>
+  <div id="state" role="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

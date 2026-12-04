@@ -1,0 +1,12 @@
+{
+  "name": "firecast",
+  "version": "1.0.0",
+  "description": "Cast a laptop screen or browser tab to a TV browser over the local network. No account, no time limit.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "package": "sh package.sh"
+  },
+  "engines": { "node": ">=18" }
+}

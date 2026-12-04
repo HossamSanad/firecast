@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "FireCast - Cast a tab to your TV browser",
+  "short_name": "FireCast",
+  "version": "1.0.0",
+  "description": "Cast the current tab, with sound, to a TV browser on your own Wi-Fi. No account, no time limit, nothing leaves your network.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabCapture", "offscreen", "storage", "activeTab"],
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "FireCast: cast this tab",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "background": { "service_worker": "background.js" }
+}

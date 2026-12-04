@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FireCast TV</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #e8e6e1; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #wait { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; gap: 1.2vh; background: #0b0c0e; }
+  #wait h1 { font-size: 5vh; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  #wait p { font-size: 2.6vh; margin: 0; color: #8d8a83; }
+  #dot { width: 1.6vh; height: 1.6vh; border-radius: 50%; background: #e0a030; margin-bottom: 2vh;
+    animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+  #hint { position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.78); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff;
+    padding: 1.6vh 3vh; border-radius: 99px; font-size: 2.6vh; display: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<video id="video" autoplay playsinline muted></video>
+<div id="wait">
+  <div id="dot"></div>
+  <h1>Ready to cast</h1>
+  <p id="status">Waiting for the laptop to start sharing…</p>
+</div>
+<div id="hint">Press OK / Select for sound and fullscreen</div>
+
+<script>
+const id = 'tv-' + Math.random().toString(36).slice(2, 10);
+const video = document.getElementById('video');
+const wait = document.getElementById('wait');
+const statusEl = document.getElementById('status');
+const hint = document.getElementById('hint');
+
+let pc = null;
+let senderId = null;
+let pending = [];
+let userActed = false;
+
+// Signals are posted one at a time so they arrive in order.
+let chain = Promise.resolve();
+function send(to, data) {
+  chain = chain.then(() => fetch('/signal', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: id, to, data }),
+  })).catch(() => {});
+}
+
+function showWaiting(text) {
+  statusEl.textContent = text;
+  wait.classList.remove('hidden');
+  hint.style.display = 'none';
+}
+
+function teardown() {
+  if (pc) { pc.onconnectionstatechange = null; pc.ontrack = null; pc.close(); pc = null; }
+  pending = [];
+  video.srcObject = null;
+}
+
+async function onOffer(from, sdp) {
+  teardown();
+  senderId = from;
+  pc = new RTCPeerConnection({ iceServers: [] });
+  const mine = pc;
+
+  pc.onicecandidate = (e) => { if (e.candidate) send(from, { candidate: e.candidate }); };
+  pc.ontrack = (e) => {
+    video.srcObject = e.streams[0] || new MediaStream([e.track]);
+    video.play().catch(() => {});
+    wait.classList.add('hidden');
+    if (!userActed) hint.style.display = 'block';
+  };
+  pc.onconnectionstatechange = () => {
+    if (mine !== pc) return;
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      teardown();
+      showWaiting('Connection lost. Reconnecting…');
+    }
+  };
+
+  await pc.setRemoteDescription(sdp);
+  for (const c of pending) await pc.addIceCandidate(c).catch(() => {});
+  pending = [];
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  send(from, { sdp: pc.localDescription });
+}
+
+function onSignal(from, data) {
+  if (data.sdp && data.sdp.type === 'offer') return void onOffer(from, data.sdp).catch(console.error);
+  if (data.candidate) {
+    if (pc && pc.remoteDescription && from === senderId) pc.addIceCandidate(data.candidate).catch(() => {});
+    else pending.push(data.candidate);
+    return;
+  }
+  if (data.stopped) {
+    teardown();
+    showWaiting('Waiting for the laptop to start sharing…');
+  }
+}
+
+const es = new EventSource('/events?role=receiver&id=' + id);
+es.onmessage = (e) => {
+  const msg = JSON.parse(e.data);
+  if (msg.type === 'signal') onSignal(msg.from, msg.data);
+};
+es.onerror = () => { if (!pc) showWaiting('Looking for the laptop…'); };
+es.onopen = () => { if (!pc) showWaiting('Waiting for the laptop to start sharing…'); };
+
+// Browsers only allow sound after a remote/keyboard press.
+function act() {
+  userActed = true;
+  hint.style.display = 'none';
+  video.muted = false;
+  video.play().catch(() => {});
+  const el = document.documentElement;
+  const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (fs && !document.fullscreenElement) { try { Promise.resolve(fs.call(el)).catch(() => {}); } catch {} }
+}
+document.addEventListener('click', act);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') act(); });
+</script>
+</body>
+</html>
